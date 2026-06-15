@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plane Escape</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;font-family:Arial,sans-serif}
+#game{width:100vw;height:100vh;position:relative;overflow:hidden;background:linear-gradient(to bottom,#6fc8ff,#dff5ff)}
+#noFlyZone{position:absolute;top:0;left:0;width:100%;height:80px;background:rgba(255,0,0,.25);border-bottom:4px solid red;display:flex;align-items:center;justify-content:center;color:red;font-weight:bold;z-index:20}
+#score{position:absolute;top:95px;right:25px;font-size:32px;font-weight:bold;z-index:20}
+.cloud{position:absolute;font-size:55px}
+#plane{position:absolute;left:120px;bottom:220px;font-size:65px;z-index:30}
+#enemyPlane{position:absolute;left:1500px;bottom:250px;font-size:60px;transform:scaleX(-1);z-index:30}
+#building{position:absolute;bottom:50px;width:100px;background:#666;border:2px solid #444}
+.window{position:absolute;width:8px;height:8px;background:#ffd700}
+#ground{position:absolute;bottom:0;width:100%;height:50px;background:#2e8b57}
+#startScreen,#gameOver{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;color:white;z-index:100}
+#startScreen{background:rgba(0,0,0,.3);font-size:34px;text-align:center;padding:20px}
+#gameOver{display:none;background:rgba(0,0,0,.8)}
+#gameOver h1{font-size:64px}
+#finalScore{font-size:30px;margin:20px}
+#replayBtn{padding:18px 45px;font-size:28px;border:none;border-radius:12px;cursor:pointer;touch-action:manipulation}
+</style>
+</head>
+<body>
+<div id="game">
+<div id="noFlyZone">🚫 NO FLY ZONE 🚫</div>
+<div class="cloud" style="left:100px;top:110px;">☁️</div>
+<div class="cloud" style="left:700px;top:150px;">☁️</div>
+<div id="score">0</div>
+<div id="plane">✈️</div>
+<div id="enemyPlane">✈️</div>
+<div id="building"></div>
+<div id="ground"></div>
+<div id="startScreen">⌨️ SPACE HOẶC 👆 CHẠM MÀN HÌNH ĐỂ BAY</div>
+<div id="gameOver">
+<h1>GAME OVER</h1>
+<div id="finalScore"></div>
+<button id="replayBtn">REPLAY</button>
+</div>
+</div>
+
+<script>
+const game=document.getElementById("game");
+const plane=document.getElementById("plane");
+const enemyPlane=document.getElementById("enemyPlane");
+const building=document.getElementById("building");
+const scoreText=document.getElementById("score");
+const startScreen=document.getElementById("startScreen");
+const gameOver=document.getElementById("gameOver");
+const finalScore=document.getElementById("finalScore");
+const replayBtn=document.getElementById("replayBtn");
+
+let started=false,running=true;
+let planeY=220,velocity=0;
+let buildingX=window.innerWidth,buildingHeight=180;
+let enemyX=window.innerWidth+400,enemyY=250;
+let score=0,speed=6;
+
+function createBuilding(){
+ buildingHeight=Math.floor(Math.random()*120)+120;
+ building.style.height=buildingHeight+"px";
+ buildingX=window.innerWidth;
+ building.innerHTML="";
+ for(let r=0;r<8;r++){
+  for(let c=0;c<3;c++){
+   const w=document.createElement("div");
+   w.className="window";
+   w.style.left=(15+c*25)+"px";
+   w.style.top=(10+r*18)+"px";
+   building.appendChild(w);
+  }
+ }
+}
+
+function flap(){
+ if(!started){
+  started=true;
+  startScreen.style.display="none";
+  requestAnimationFrame(gameLoop);
+ }
+ if(!running) return;
+ velocity=13;
+}
+
+function endGame(){
+ running=false;
+ finalScore.textContent="Điểm của bạn: "+score;
+ gameOver.style.display="flex";
+}
+
+function resetGame(){
+ running=true;
+ started=true;
+ planeY=220; velocity=0;
+ score=0; speed=6;
+ scoreText.textContent="0";
+ enemyX=window.innerWidth+400;
+ enemyY=250;
+ createBuilding();
+ gameOver.style.display="none";
+ requestAnimationFrame(gameLoop);
+}
+
+document.addEventListener("keydown",e=>{
+ if(e.code==="Space"){e.preventDefault();flap();}
+});
+
+game.addEventListener("mousedown",e=>{
+ if(e.target.id==="replayBtn") return;
+ flap();
+});
+
+game.addEventListener("touchstart",e=>{
+ if(e.target.id==="replayBtn") return;
+ e.preventDefault();
+ flap();
+},{passive:false});
+
+replayBtn.addEventListener("click",resetGame);
+replayBtn.addEventListener("touchend",e=>{
+ e.preventDefault();
+ resetGame();
+},{passive:false});
+
+function gameLoop(){
+ if(!running) return;
+
+ velocity-=0.55;
+ planeY+=velocity;
+ if(planeY<0){planeY=0;velocity=0;}
+
+ plane.style.bottom=planeY+"px";
+ plane.style.transform=velocity>0?"rotate(-4deg)":"rotate(4deg)";
+
+ if(planeY>window.innerHeight-180){
+  endGame(); return;
+ }
+
+ buildingX-=speed;
+ building.style.left=buildingX+"px";
+
+ if(buildingX<-120){
+  score++;
+  scoreText.textContent=score;
+  speed+=0.12;
+  createBuilding();
+ }
+
+ if(buildingX<170 && buildingX>30 && planeY<buildingHeight+35){
+  endGame(); return;
+ }
+
+ enemyX-=speed+2;
+ enemyPlane.style.left=enemyX+"px";
+ enemyPlane.style.bottom=enemyY+"px";
+
+ if(enemyX<-150){
+  enemyX=window.innerWidth+300;
+  enemyY=Math.floor(Math.random()*250)+80;
+ }
+
+ if(enemyX<170 && enemyX>50 && Math.abs(planeY-enemyY)<50){
+  endGame(); return;
+ }
+
+ requestAnimationFrame(gameLoop);
+}
+
+createBuilding();
+</script>
+</body>
+</html>
